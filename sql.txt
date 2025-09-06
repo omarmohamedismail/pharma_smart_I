@@ -1,0 +1,62 @@
+CREATE DATABASE IF NOT EXISTS pharmacy_db;
+USE pharmacy_db;
+
+-- جدول الصيدليات
+CREATE TABLE pharmacies (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL
+);
+
+-- جدول الأدوار
+CREATE TABLE roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    role_name VARCHAR(50) NOT NULL UNIQUE
+);
+
+-- جدول الصلاحيات
+CREATE TABLE permissions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    permission_name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- جدول ربط الأدوار بالصلاحيات
+CREATE TABLE role_permissions (
+    role_id INT NOT NULL,
+    permission_id INT NOT NULL,
+    PRIMARY KEY(role_id, permission_id),
+    FOREIGN KEY(role_id) REFERENCES roles(id) ON DELETE CASCADE,
+    FOREIGN KEY(permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+);
+
+-- جدول المستخدمين
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    full_name VARCHAR(255) NOT NULL,
+    role_id INT NOT NULL,
+    pharmacy_id INT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(role_id) REFERENCES roles(id),
+    FOREIGN KEY(pharmacy_id) REFERENCES pharmacies(id)
+);
+
+-- إدخال بيانات أساسية
+INSERT INTO roles (role_name) VALUES ('admin'), ('employee');
+
+INSERT INTO permissions (permission_name) VALUES
+('manage_users'),
+('add_product'),
+('edit_product'),
+('delete_product'),
+('view_orders'),
+('manage_orders');
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT (SELECT id FROM roles WHERE role_name='admin'), id FROM permissions;
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT (SELECT id FROM roles WHERE role_name='employee'), id 
+FROM permissions WHERE permission_name IN ('add_product','view_orders');
+
+INSERT INTO pharmacies (name) VALUES ('صيدلية الزواوي'), ('صيدلية النور'), ('صيدلية الرحمة');
